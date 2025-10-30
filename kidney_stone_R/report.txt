@@ -1,0 +1,38 @@
+Kidney Stone Treatment Analysis — Simpson’s Paradox
+
+{r setup, include=FALSE} library(tidyverse) library(broom) library(here) source(here::here("R","plot_functions.R")) df <- read_csv(here::here("data","simulated_kidney_stones.csv")) %>%   mutate(stone_size = factor(stone_size, levels=c("small","large")),          treatment = factor(treatment, levels=c("A","B")))
+
+Overview
+
+This short report demonstrates Simpson’s paradox in a simulated
+kidney-stone dataset and uses logistic regression to adjust for stone
+size (a confounder).
+
+Aggregated results
+
+{r agg, echo=FALSE} df %>% group_by(treatment) %>% summarise(n=n(), success=sum(success), success_rate = mean(success)) %>% knitr::kable()
+
+Subgroup results
+
+{r subgroup, echo=FALSE} df %>% group_by(stone_size,treatment) %>% summarise(n=n(), success=sum(success), success_rate=mean(success)) %>% knitr::kable()
+
+Plots
+
+{r plots, echo=FALSE, fig.width=7, fig.height=5} plot_success_by_group(df) plot_overall_success(df)
+
+Logistic regressions
+
+```{r models, echo=FALSE} m1 <- glm(success ~ treatment, data=df,
+family=binomial) m2 <- glm(success ~ treatment + stone_size, data=df,
+family=binomial) m3 <- glm(success ~ treatment * stone_size, data=df,
+family=binomial)
+
+broom::tidy(m1, conf.int=TRUE, exponentiate=TRUE) %>%
+knitr::kable(digits=3) broom::tidy(m2, conf.int=TRUE, exponentiate=TRUE)
+%>% knitr::kable(digits=3) broom::tidy(m3, conf.int=TRUE,
+exponentiate=TRUE) %>% knitr::kable(digits=3) ```
+
+Conclusion
+
+Interpret the results in terms of confounding and subgroup-specific
+treatment recommendations.
